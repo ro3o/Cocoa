@@ -477,11 +477,9 @@
       { key: 'closing', name: 'Что остаётся в чашке', emoji: '🎁' }
     ];
 
-    // ---------- СОСТОЯНИЕ ----------
     let currentPhaseIndex = 0;
     let usedCards = {};
 
-    // ---------- ЭЛЕМЕНТЫ ----------
     const setupScreen = document.getElementById('setup');
     const gameScreen = document.getElementById('game');
     const currentPhaseEl = document.getElementById('current-phase');
@@ -492,75 +490,124 @@
     const finalScreen = document.getElementById('final-screen');
     const musicBtn = document.getElementById('music-btn');
 
-    // ---------- МУЗЫКА (Web Audio API — генерация в браузере) ----------
+    // ========== МУЗЫКА: мягкие фортепианные ноты ==========
     let audioCtx = null;
-    let ambientNodes = null;
+    let masterGain = null;
     let musicOn = false;
+    let noteSchedulerId = null;
+
+    // Пентатоника в C мажор — звучит всегда приятно
+    const NOTES = [
+      261.63, // C4
+      293.66, // D4
+      329.63, // E4
+      392.00, // G4
+      440.00, // A4
+      523.25, // C5
+      587.33, // D5
+      659.25, // E5
+      783.99  // G5
+    ];
 
     function initAudio() {
       if (audioCtx) return;
       const Ctx = window.AudioContext || window.webkitAudioContext;
       audioCtx = new Ctx();
-      
-      const masterGain = audioCtx.createGain();
-      masterGain.gain.value = 0; // стартуем с тишины, плавно нарастаем
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0;
       masterGain.connect(audioCtx.destination);
+    }
+
+    // Одна мягкая нота с длинным затуханием — как фортепиано
+    function playSoftNote(freq, delay, duration, volume) {
+      const now = audioCtx.currentTime + delay;
       
-      // Тёплый фильтр — отрезает резкие высокие частоты
+      const osc = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator(); // лёгкое "мерцание"
+      const noteGain = audioCtx.createGain();
       const filter = audioCtx.createBiquadFilter();
+
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+
+      osc2.type = 'triangle';
+      osc2.frequency.value = freq * 2; // октава выше
+      
+      // мягкий фильтр, чтобы не было резких звуков
       filter.type = 'lowpass';
-      filter.frequency.value = 900;
-      filter.Q.value = 0.4;
-      filter.connect(masterGain);
-      
-      // Гармония "A add9" — очень тёплая, открытая
-      const frequencies = [110, 164.81, 220, 246.94];
-      frequencies.forEach((freq, i) => {
-        const osc = audioCtx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        osc.detune.value = (i - 1.5) * 3; // микро-расстройка для "живости"
-        
-        const gain = audioCtx.createGain();
-        gain.gain.value = 0.09 / (i * 0.4 + 1);
-        
-        osc.connect(gain);
-        gain.connect(filter);
-        osc.start();
-      });
-      
-      // Очень медленный LFO на фильтр — эффект "дыхания"
-      const lfo = audioCtx.createOscillator();
-      lfo.type = 'sine';
-      lfo.frequency.value = 0.06;
-      const lfoGain = audioCtx.createGain();
-      lfoGain.gain.value = 250;
-      lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
-      lfo.start();
-      
-      ambientNodes = { masterGain, filter };
+      filter.frequency.value = 1800;
+      filter.Q.value = 0.7;
+
+      const osc2Gain = audioCtx.createGain();
+      osc2Gain.gain.value = 0.12; // вторая нота очень тихая
+
+      // Огибающая: быстрая атака, длинное затухание (piano-like)
+      noteGain.gain.setValueAtTime(0, now);
+      noteGain.gain.linearRampToValueAtTime(volume, now + 0.03);
+      noteGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(filter);
+      osc2.connect(osc2Gain);
+      osc2Gain.connect(filter);
+      filter.connect(noteGain);
+      noteGain.connect(masterGain);
+
+      osc.start(now);
+      osc.stop(now + duration);
+      osc2.start(now);
+      osc2.stop(now + duration);
+    }
+
+    // Планировщик: играем ноты вразнобой
+    function scheduleNotes() {
+      if (!musicOn) return;
+
+      // Одна-две ноты за раз
+      const note1 = NOTES[Math.floor(Math.random() * NOTES.length)];
+      playSoftNote(note1, 0, 4 + Math.random() * 2, 0.22);
+
+      // Иногда — вторая нота чуть позже (гармония)
+      if (Math.random() < 0.4) {
+        const note2 = NOTES[Math.floor(Math.random() * NOTES.length)];
+        playSoftNote(note2, 0.8 + Math.random() * 1.2, 3 + Math.random() * 2, 0.13);
+      }
+
+      // Следующая нота через 2.5–6.5 секунд
+      const nextDelay = 2500 + Math.random() * 4000;
+      noteSchedulerId = setTimeout(scheduleNotes, nextDelay);
     }
 
     function startMusic() {
       initAudio();
       if (audioCtx.state === 'suspended') audioCtx.resume();
+      
       const now = audioCtx.currentTime;
-      ambientNodes.masterGain.gain.cancelScheduledValues(now);
-      ambientNodes.masterGain.gain.setValueAtTime(ambientNodes.masterGain.gain.value, now);
-      ambientNodes.masterGain.gain.linearRampToValueAtTime(0.18, now + 3);
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+      masterGain.gain.linearRampToValueAtTime(0.7, now + 2); // плавно появляемся
+      
       musicOn = true;
       musicBtn.textContent = '🔊';
+      
+      // Первая нота — сразу
+      scheduleNotes();
     }
 
     function stopMusic() {
       if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      ambientNodes.masterGain.gain.cancelScheduledValues(now);
-      ambientNodes.masterGain.gain.setValueAtTime(ambientNodes.masterGain.gain.value, now);
-      ambientNodes.masterGain.gain.linearRampToValueAtTime(0, now + 1);
       musicOn = false;
       musicBtn.textContent = '🔇';
+      
+      if (noteSchedulerId) {
+        clearTimeout(noteSchedulerId);
+        noteSchedulerId = null;
+      }
+      
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+      masterGain.gain.linearRampToValueAtTime(0, now + 1);
     }
 
     function toggleMusic() {
@@ -568,7 +615,7 @@
       else startMusic();
     }
 
-    // ---------- ФУНКЦИИ ИГРЫ ----------
+    // ---------- ИГРА ----------
     function openRules() { document.getElementById('rules-modal').classList.add('open'); }
     function closeRules() { document.getElementById('rules-modal').classList.remove('open'); }
 
@@ -577,7 +624,7 @@
       usedCards = {};
       Object.keys(decks).forEach(key => { usedCards[key] = new Set(); });
 
-      startMusic(); // включаем музыку при первом клике (разрешено браузером)
+      startMusic();
 
       setupScreen.style.display = 'none';
       gameScreen.classList.add('active');
