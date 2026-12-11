@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Чашка какао: тёплый круг</title>
+  <style>
+    :root {
+      --bg: #fdf6e3;
+      --card: #fffaf0;
+      --cocoa: #6b4f3a;
+      --cocoa-light: #a67c52;
+      --accent: #d4a373;
+      --accent-dark: #b5835a;
+      --text: #3e2f23;
+      --shadow: 0 8px 24px rgba(107, 79, 58, 0.15);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #fff8ec 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    #app {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 {
+      font-size: 1.6rem;
+      color: var(--cocoa);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 10px rgba(212, 163, 115, 0.3);
+    }
+    .btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--cocoa);
+      box-shadow: none;
+      border: 1px solid var(--accent);
+    }
+    .btn-ghost:hover { background: var(--accent); color: #fff; }
+    .btn-small { padding: 8px 14px; font-size: 0.9rem; }
+
+    .panel {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(212, 163, 115, 0.25);
+    }
+    #setup { display: flex; flex-direction: column; gap: 16px; }
+    #setup label { font-weight: 600; color: var(--cocoa); }
+    #setup input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid #e0d3c2;
+      font-size: 1rem;
+      background: #fff;
+      color: var(--text);
+    }
+    #setup input:focus { outline: 2px solid var(--accent); }
+    .hint { font-size: 0.85rem; color: #8a7562; }
+
+    #game { display: none; flex-direction: column; gap: 16px; }
+    #game.active { display: flex; }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      color: var(--cocoa);
+    }
+    .status-item {
+      background: #f3e9dc;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+    }
+    .card-area {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(212, 163, 115, 0.3);
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      position: relative;
+    }
+    .deck-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-dark);
+      font-weight: 700;
+    }
+    .card-emoji { font-size: 4rem; line-height: 1; }
+    .card-text {
+      font-size: 1.25rem;
+      line-height: 1.5;
+      max-width: 520px;
+    }
+    .placeholder { color: #b09a85; font-style: italic; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    .phase-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .phase-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #f3e9dc;
+      color: #8a7562;
+      font-weight: 600;
+    }
+    .phase-pill.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .phase-pill.done { background: #e8d5c4; color: #6b4f3a; }
+
+    /* Модальное окно правил */
+    #rules-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(62, 47, 35, 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    #rules-modal.open { display: flex; }
+    .modal-content {
+      background: var(--card);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .modal-content h2 { margin-bottom: 12px; color: var(--cocoa); }
+    .modal-content ul { margin: 8px 0 16px 20px; line-height: 1.5; }
+    .modal-content li { margin-bottom: 6px; }
+    .modal-content .close { float: right; cursor: pointer; font-size: 1.4rem; color: var(--cocoa); }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 1.2rem; }
+      .card-text { font-size: 1.1rem; }
+      .card-area { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>☕ Чашка какао</h1>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost btn-small" onclick="openRules()">Правила</button>
+        <button class="btn btn-ghost btn-small" onclick="location.reload()">Сброс</button>
+      </div>
+    </header>
+
+    <!-- ЭКРАН НАСТРОЙКИ -->
+    <section id="setup" class="panel">
+      <label for="players-input">Имена игроков (через запятую)</label>
+      <input id="players-input" type="text" placeholder="Например: Аня, Миша, Оля" />
+      <p class="hint">Если оставить пустым — будет один игрок «Вы». Можно играть соло.</p>
+      <button class="btn" onclick="startGame()">Начать игру</button>
+    </section>
+
+    <!-- ИГРОВОЙ ЭКРАН -->
+    <section id="game">
+      <div class="status-row">
+        <span class="status-item" id="current-player">Ход: —</span>
+        <span class="status-item" id="current-phase">Фаза: —</span>
+      </div>
+
+      <div class="card-area" id="card-area">
+        <div class="deck-label" id="deck-label">Готовы?</div>
+        <div class="card-emoji" id="card-emoji"></div>
+        <div class="card-text placeholder" id="card-text">Нажмите «Вытянуть карточку»</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" onclick="drawCard()">Вытянуть карточку</button>
+        <button class="btn btn-ghost" onclick="skipCard()">Пропустить</button>
+        <button class="btn btn-ghost" onclick="nextPlayer()">Следующий игрок</button>
+        <button class="btn btn-ghost" onclick="nextPhase()">Следующая фаза</button>
+      </div>
+
+      <div class="phase-list" id="phase-list"></div>
+    </section>
+  </div>
+
+  <!-- МОДАЛКА ПРАВИЛ -->
+  <div id="rules-modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeRules()">✕</span>
+      <h2>☕ Правила «Чашка какао: тёплый круг»</h2>
+      <p><strong>Цель:</strong> тёплый разговор, ревизия года и настрой на новый. Без соревнования.</p>
+      <ul>
+        <li>Игроки по очереди тянут карточку из текущей колоды.</li>
+        <li>Нужно ответить на вопрос <strong>1–3 предложениями</strong>.</li>
+        <li>Можно <strong>пропустить</strong> любой вопрос — это нормально.</li>
+        <li><strong>Нет советов и оценок</strong> — только слушаем.</li>
+        <li><strong>Конфиденциальность:</strong> сказанное за чашкой остаётся за чашкой.</li>
+        <li><strong>Правило ложки:</strong> если вопрос слишком большой, можно ответить одним словом или взять «паузу на глоток».</li>
+        <li>После ответа можно задать <strong>один уточняющий вопрос</strong>: «Что в этом для тебя самое важное?», «Что ты сейчас чувствуешь?», «Что возьмёшь с собой?».</li>
+        <li>Фазы идут по порядку. Когда все высказались в фазе — нажмите «Следующая фаза».</li>
+        <li>В конце каждый говорит: <strong>«Я забираю из этой чашки…»</strong> и называет мысль, чувство или образ.</li>
+      </ul>
+      <p class="hint">Игра не является терапией. Берегите себя и друг друга.</p>
+    </div>
+  </div>
+
+  <script>
+    // ---------- ДАННЫЕ КАРТОЧЕК ----------
+    const decks = {
+      warmup: {
+        name: 'Разогрев',
+        emoji: '🥛',
+        questions: [
+          'С каким вкусом у тебя ассоциируется этот год: сладкий, горький, пряный, сливочный? Почему?',
+          'Что сегодня помогло тебе выдохнуть?',
+          'Назови один маленький момент за последнюю неделю, который был приятным.',
+          'Если бы этот вечер был напитком, какой он?',
+          'Что тебе сейчас нужно больше: тишины, смеха, объятий или планов?',
+          'Какая новогодняя мелочь тебя радует больше всего?',
+          'С кем бы ты хотел разделить эту чашку какао прямо сейчас?',
+          'Одно слово, которым ты встречаешь этот вечер.'
+        ]
+      },
+      review: {
+        name: 'Ревизия года',
+        emoji: '🗓',
+        questions: [
+          'Какой момент года ты бы «сфотографировал» и повесил на стену?',
+          'Что в этом году оказалось труднее, чем ты думал?',
+          'Чему этот год тебя научил, даже если не спрашивал?',
+          'Какое решение года ты считаешь самым смелым?',
+          'Что ты отпустил в этом году — и стало легче?',
+          'Кто или что стало твоей опорой в этом году?',
+          'Какой день года ты бы пережил ещё раз?',
+          'Что ты сделал для себя в этом году, чем можно тихо гордиться?'
+        ]
+      },
+      metaphors: {
+        name: 'Метафоры',
+        emoji: '🖼',
+        questions: [
+          { emoji: '❄', text: 'Снежинка — что в этом году было уникальным и не повторится?' },
+          { emoji: '🧣', text: 'Плед — что тебя согревало, когда было холодно?' },
+          { emoji: '🔥', text: 'Огонёк — что помогает тебе не гаснуть?' },
+          { emoji: '🚪', text: 'Дверь — какую дверь ты открыл или закрыл в этом году?' },
+          { emoji: '🌉', text: 'Мост — между чем и чем ты сейчас стоишь?' },
+          { emoji: '🌱', text: 'Семечко — что ты посадил в этом году, даже если всходов пока не видно?' },
+          { emoji: '🏮', text: 'Фонарь — что освещает тебе следующий шаг?' },
+          { emoji: '☕', text: 'Чашка — чем она сейчас наполнена: до краёв, наполовину, пустая? Что хочется добавить?' }
+        ]
+      },
+      superpower: {
+        name: 'Суперсила',
+        emoji: '✨',
+        questions: [
+          'Какую свою суперсилу ты чаще всего недооцениваешь?',
+          'Если бы у тебя был персонаж-талисман этого года, какой у него был бы характер?',
+          'Какая твоя черта помогает другим людям рядом с тобой?',
+          'Что у тебя получается лучше, когда ты не стараешься понравиться?',
+          'Какую суперсилу ты хотел бы взять в следующий год?',
+          'В какой роли ты чувствовал себя наиболее живым в этом году?',
+          'Что ты умеешь делать, а сам этого не замечаешь?',
+          'Какую свою «слабую» сторону можно пересобрать в суперсилу?'
+        ]
+      },
+      future: {
+        name: 'Будущее',
+        emoji: '🌱',
+        questions: [
+          'Какое одно намерение ты берёшь в новый год — без обещаний «навсегда»?',
+          'Что ты хочешь попробовать, даже если получится не сразу?',
+          'Какой маленький ритуал сделает твою неделю теплее?',
+          'От чего ты хочешь чаще говорить «нет», чтобы сказать «да» чему-то важному?',
+          'Кому ты хочешь написать в новом году?',
+          'Какая привычка будет для тебя заботой, а не наказанием?',
+          'Что ты хочешь сделать в первые 30 дней нового года?',
+          'Какой вопрос ты хочешь задать себе через год?'
+        ]
+      },
+      gratitude: {
+        name: 'Благодарность',
+        emoji: '🍫',
+        questions: [
+          'За что ты благодарен себе в этом году?',
+          'Кому ты мысленно говоришь «спасибо»?',
+          'Какая случайность оказалась счастливой?',
+          'За какой урок ты уже можешь сказать спасибо?',
+          'Что в твоей жизни стало лучше незаметно?',
+          'За что ты благодарен своему телу в этом году?',
+          'Какой человек показал тебе доброту, которую ты помнишь?',
+          'Одно «спасибо», которое ты давно не говорил вслух.'
+        ]
+      }
+    };
+
+    const phases = [
+      { key: 'warmup', name: 'Наливаем какао', emoji: '🥛' },
+      { key: 'review', name: 'Размешиваем год', emoji: '🗓' },
+      { key: 'metaphors', name: 'Добавляем специи', emoji: '🖼' },
+      { key: 'superpower', name: 'Маршмеллоу сверху', emoji: '✨' },
+      { key: 'future', name: 'Глоток будущего', emoji: '🌱' },
+      { key: 'gratitude', name: 'Последний глоток', emoji: '🍫' }
+    ];
+
+    // ---------- СОСТОЯНИЕ ----------
+    let players = [];
+    let currentPlayerIndex = 0;
+    let currentPhaseIndex = 0;
+    let usedCards = {}; // deckKey -> Set of used indices
+
+    // ---------- ЭЛЕМЕНТЫ ----------
+    const setupScreen = document.getElementById('setup');
+    const gameScreen = document.getElementById('game');
+    const playersInput = document.getElementById('players-input');
+    const currentPlayerEl = document.getElementById('current-player');
+    const currentPhaseEl = document.getElementById('current-phase');
+    const deckLabelEl = document.getElementById('deck-label');
+    const cardEmojiEl = document.getElementById('card-emoji');
+    const cardTextEl = document.getElementById('card-text');
+    const phaseListEl = document.getElementById('phase-list');
+
+    // ---------- ФУНКЦИИ ----------
+    function openRules() {
+      document.getElementById('rules-modal').classList.add('open');
+    }
+    function closeRules() {
+      document.getElementById('rules-modal').classList.remove('open');
+    }
+
+    function startGame() {
+      const raw = playersInput.value.trim();
+      if (raw) {
+        players = raw.split(',').map(s => s.trim()).filter(Boolean);
+      } else {
+        players = ['Вы'];
+      }
+      currentPlayerIndex = 0;
+      currentPhaseIndex = 0;
+      // Сброс использованных карточек
+      usedCards = {};
+      Object.keys(decks).forEach(key => { usedCards[key] = new Set(); });
+
+      setupScreen.style.display = 'none';
+      gameScreen.classList.add('active');
+      updateStatus();
+      updatePhaseList();
+      clearCard();
+    }
+
+    function clearCard() {
+      const phase = phases[currentPhaseIndex];
+      const deck = decks[phase.key];
+      deckLabelEl.textContent = deck.emoji + ' ' + deck.name;
+      cardEmojiEl.textContent = '';
+      cardTextEl.textContent = 'Нажмите «Вытянуть карточку»';
+      cardTextEl.classList.add('placeholder');
+    }
+
+    function updateStatus() {
+      const player = players[currentPlayerIndex] || '—';
+      currentPlayerEl.textContent = 'Ход: ' + player;
+      const phase = phases[currentPhaseIndex];
+      currentPhaseEl.textContent = 'Фаза: ' + phase.emoji + ' ' + phase.name;
+    }
+
+    function updatePhaseList() {
+      phaseListEl.innerHTML = '';
+      phases.forEach((phase, idx) => {
+        const pill = document.createElement('span');
+        pill.className = 'phase-pill';
+        if (idx === currentPhaseIndex) pill.classList.add('active');
+        else if (idx < currentPhaseIndex) pill.classList.add('done');
+        pill.textContent = phase.emoji + ' ' + phase.name;
+        phaseListEl.appendChild(pill);
+      });
+    }
+
+    function drawCard() {
+      const phase = phases[currentPhaseIndex];
+      const deck = decks[phase.key];
+      const usedSet = usedCards[phase.key];
+
+      // Если все карточки использованы — сбрасываем
+      if (usedSet.size >= deck.questions.length) {
+        usedSet.clear();
+      }
+
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * deck.questions.length);
+      } while (usedSet.has(idx));
+      usedSet.add(idx);
+
+      const question = deck.questions[idx];
+      deckLabelEl.textContent = deck.emoji + ' ' + deck.name;
+      cardTextEl.classList.remove('placeholder');
+
+      if (typeof question === 'object' && question.text) {
+        cardEmojiEl.textContent = question.emoji || '';
+        cardTextEl.textContent = question.text;
+      } else {
+        cardEmojiEl.textContent = '';
+        cardTextEl.textContent = question;
+      }
+    }
+
+    function skipCard() {
+      // Просто переходим к следующему игроку, карточка не засчитывается
+      nextPlayer();
+      cardEmojiEl.textContent = '';
+      cardTextEl.textContent = 'Вопрос пропущен. Следующий игрок.';
+      cardTextEl.classList.add('placeholder');
+    }
+
+    function nextPlayer() {
+      currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+      updateStatus();
+    }
+
+    function nextPhase() {
+      if (currentPhaseIndex < phases.length - 1) {
+        currentPhaseIndex++;
+        updateStatus();
+        updatePhaseList();
+        clearCard();
+      } else {
+        // Финал
+        currentPhaseEl.textContent = 'Фаза: 🎉 Завершение';
+        deckLabelEl.textContent = '🍫 Последний глоток';
+        cardEmojiEl.textContent = '🎉';
+        cardTextEl.textContent = 'Скажите по кругу: «Я забираю из этой чашки…» и назовите мысль, чувство или образ. Спасибо за тёплый вечер!';
+        cardTextEl.classList.remove('placeholder');
+      }
+    }
+
+    // Закрытие модалки по клику на фон
+    document.getElementById('rules-modal').addEventListener('click', function(e) {
+      if (e.target === this) closeRules();
+    });
+  </script>
+</body>
+</html>
