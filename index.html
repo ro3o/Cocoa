@@ -329,7 +329,6 @@
       <h2>☕ Правила игры «Чашка какао»</h2>
       <p style="margin-bottom: 10px;">Цель — провести тёплый вечер, подвести итоги года и настроиться на новый.</p>
       <ul>
-        <li>Тяните карточки по очереди.</li>
         <li>Можно <strong>пропустить</strong> любой вопрос — это нормально.</li>
         <li><strong>Нет советов и оценок</strong> — только слушаем.</li>
         <li><strong>Конфиденциальность:</strong> сказанное за чашкой остаётся за чашкой.</li>
@@ -355,11 +354,9 @@
   </div>
 
   <script>
-    // ---------- ДАННЫЕ КАРТОЧЕК ----------
     const decks = {
       warmup: {
-        name: 'Наливаем какао',
-        emoji: '🥛',
+        name: 'Наливаем какао', emoji: '🥛',
         questions: [
           '🥛 С каким вкусом у тебя ассоциируется этот год: сладкий, горький, пряный, сливочный? Почему?',
           '🍃 Что сегодня помогло тебе выдохнуть?',
@@ -373,8 +370,7 @@
         ]
       },
       review: {
-        name: 'Размешиваем год',
-        emoji: '🗓',
+        name: 'Размешиваем год', emoji: '🗓',
         questions: [
           '📸 Какой момент года тебе хочется «сфотографировать» и повесить на стену?',
           '🪨 Что в этом году оказалось труднее, чем ты ожидал(а)?',
@@ -387,8 +383,7 @@
         ]
       },
       metaphors: {
-        name: 'Добавляем специи',
-        emoji: '🖼',
+        name: 'Добавляем специи', emoji: '🖼',
         questions: [
           { emoji: '❄', text: 'Снежинка — что в этом году было уникальным и не повторится?' },
           { emoji: '🧣', text: 'Плед — что тебя согревало, когда было холодно?' },
@@ -403,8 +398,7 @@
         ]
       },
       superpower: {
-        name: 'Маршмеллоу сверху',
-        emoji: '✨',
+        name: 'Маршмеллоу сверху', emoji: '✨',
         questions: [
           '💎 Какую свою суперсилу ты чаще всего недооцениваешь?',
           '🦸 Если бы у тебя был персонаж-талисман этого года, какой у него был бы характер?',
@@ -418,8 +412,7 @@
         ]
       },
       future: {
-        name: 'Глоток будущего',
-        emoji: '🌱',
+        name: 'Глоток будущего', emoji: '🌱',
         questions: [
           '🎯 Какое одно намерение ты берёшь в новый год — без обещаний «навсегда»?',
           '🧪 Что ты хочешь попробовать, даже если получится не сразу?',
@@ -432,8 +425,7 @@
         ]
       },
       gratitude: {
-        name: 'Последний глоток',
-        emoji: '🍫',
+        name: 'Последний глоток', emoji: '🍫',
         questions: [
           '💖 За что ты благодарен(на) себе в этом году?',
           '🙏 Кому ты мысленно говоришь «спасибо»?',
@@ -453,8 +445,7 @@
         ]
       },
       closing: {
-        name: 'Что остаётся в чашке',
-        emoji: '🎁',
+        name: 'Что остаётся в чашке', emoji: '🎁',
         questions: [
           '🎁 С чем ты уходишь из-за этого стола?',
           '☕ Что ты забираешь с собой в новый год?',
@@ -490,23 +481,21 @@
     const finalScreen = document.getElementById('final-screen');
     const musicBtn = document.getElementById('music-btn');
 
-    // ========== МУЗЫКА: мягкие фортепианные ноты ==========
+    // ============= ЭМБИЕНТ: МЕДЛЕННЫЕ АККОРДЫ =============
     let audioCtx = null;
     let masterGain = null;
+    let breathGain = null;
+    let delayNode = null;
     let musicOn = false;
-    let noteSchedulerId = null;
+    let chordSchedulerId = null;
+    let currentChordIndex = 0;
 
-    // Пентатоника в C мажор — звучит всегда приятно
-    const NOTES = [
-      261.63, // C4
-      293.66, // D4
-      329.63, // E4
-      392.00, // G4
-      440.00, // A4
-      523.25, // C5
-      587.33, // D5
-      659.25, // E5
-      783.99  // G5
+    // Тёплая джазовая прогрессия: Fmaj7 → Am7 → Dm7 → G7
+    const chordProgression = [
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7: F3 A3 C4 E4
+      [220.00, 261.63, 329.63, 392.00], // Am7:   A3 C4 E4 G4
+      [146.83, 174.61, 220.00, 261.63], // Dm7:   D3 F3 A3 C4
+      [196.00, 246.94, 293.66, 349.23]  // G7:    G3 B3 D4 F4
     ];
 
     function initAudio() {
@@ -517,97 +506,115 @@
       masterGain = audioCtx.createGain();
       masterGain.gain.value = 0;
       masterGain.connect(audioCtx.destination);
+
+      // Мягкое «дыхание» всего звука
+      breathGain = audioCtx.createGain();
+      breathGain.gain.value = 1.0;
+      breathGain.connect(masterGain);
+
+      const breathLFO = audioCtx.createOscillator();
+      breathLFO.type = 'sine';
+      breathLFO.frequency.value = 0.07; // один цикл ~14 секунд
+      const breathLFOAmount = audioCtx.createGain();
+      breathLFOAmount.gain.value = 0.13;
+      breathLFO.connect(breathLFOAmount);
+      breathLFOAmount.connect(breathGain.gain);
+      breathLFO.start();
+
+      // Эхо / простор
+      delayNode = audioCtx.createDelay(1.0);
+      delayNode.delayTime.value = 0.42;
+      const feedback = audioCtx.createGain();
+      feedback.gain.value = 0.32;
+      const wet = audioCtx.createGain();
+      wet.gain.value = 0.35;
+      delayNode.connect(feedback);
+      feedback.connect(delayNode);
+      delayNode.connect(wet);
+      wet.connect(breathGain);
     }
 
-    // Одна мягкая нота с длинным затуханием — как фортепиано
-    function playSoftNote(freq, delay, duration, volume) {
-      const now = audioCtx.currentTime + delay;
-      
-      const osc = audioCtx.createOscillator();
-      const osc2 = audioCtx.createOscillator(); // лёгкое "мерцание"
-      const noteGain = audioCtx.createGain();
-      const filter = audioCtx.createBiquadFilter();
-
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-
-      osc2.type = 'triangle';
-      osc2.frequency.value = freq * 2; // октава выше
-      
-      // мягкий фильтр, чтобы не было резких звуков
-      filter.type = 'lowpass';
-      filter.frequency.value = 1800;
-      filter.Q.value = 0.7;
-
-      const osc2Gain = audioCtx.createGain();
-      osc2Gain.gain.value = 0.12; // вторая нота очень тихая
-
-      // Огибающая: быстрая атака, длинное затухание (piano-like)
-      noteGain.gain.setValueAtTime(0, now);
-      noteGain.gain.linearRampToValueAtTime(volume, now + 0.03);
-      noteGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(filter);
-      osc2.connect(osc2Gain);
-      osc2Gain.connect(filter);
-      filter.connect(noteGain);
-      noteGain.connect(masterGain);
-
-      osc.start(now);
-      osc.stop(now + duration);
-      osc2.start(now);
-      osc2.stop(now + duration);
-    }
-
-    // Планировщик: играем ноты вразнобой
-    function scheduleNotes() {
+    function playChord(freqs) {
       if (!musicOn) return;
 
-      // Одна-две ноты за раз
-      const note1 = NOTES[Math.floor(Math.random() * NOTES.length)];
-      playSoftNote(note1, 0, 4 + Math.random() * 2, 0.22);
+      const now = audioCtx.currentTime;
+      const duration = 14;    // сколько живёт аккорд
+      const fadeIn = 3;       // как долго нарастает
+      const fadeOut = 4;      // как долго растворяется
 
-      // Иногда — вторая нота чуть позже (гармония)
-      if (Math.random() < 0.4) {
-        const note2 = NOTES[Math.floor(Math.random() * NOTES.length)];
-        playSoftNote(note2, 0.8 + Math.random() * 1.2, 3 + Math.random() * 2, 0.13);
-      }
+      const chordGain = audioCtx.createGain();
+      chordGain.gain.setValueAtTime(0, now);
+      chordGain.gain.linearRampToValueAtTime(0.55, now + fadeIn);
+      chordGain.gain.setValueAtTime(0.55, now + duration - fadeOut);
+      chordGain.gain.linearRampToValueAtTime(0, now + duration);
 
-      // Следующая нота через 2.5–6.5 секунд
-      const nextDelay = 2500 + Math.random() * 4000;
-      noteSchedulerId = setTimeout(scheduleNotes, nextDelay);
+      // Медленно плывущий фильтр — «движение» внутри аккорда
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1050, now);
+      filter.frequency.linearRampToValueAtTime(1700, now + duration / 2);
+      filter.frequency.linearRampToValueAtTime(1050, now + duration);
+      filter.Q.value = 0.9;
+      filter.connect(chordGain);
+
+      chordGain.connect(breathGain);
+      chordGain.connect(delayNode);
+
+      freqs.forEach(freq => {
+        // 3 расстроенных осциллятора на ноту → тёплый хор
+        [-6, 0, 6].forEach(detune => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          osc.detune.value = detune;
+
+          const noteGain = audioCtx.createGain();
+          noteGain.gain.value = 0.16 * (250 / freq);
+
+          osc.connect(noteGain);
+          noteGain.connect(filter);
+          osc.start(now);
+          osc.stop(now + duration + 0.5);
+        });
+      });
+    }
+
+    function scheduleChord() {
+      if (!musicOn) return;
+      playChord(chordProgression[currentChordIndex]);
+      currentChordIndex = (currentChordIndex + 1) % chordProgression.length;
+      // Следующий аккорд стартует через 10 сек — перекрытие с предыдущим 4 сек
+      chordSchedulerId = setTimeout(scheduleChord, 10000);
     }
 
     function startMusic() {
       initAudio();
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      
+
       const now = audioCtx.currentTime;
       masterGain.gain.cancelScheduledValues(now);
       masterGain.gain.setValueAtTime(masterGain.gain.value, now);
-      masterGain.gain.linearRampToValueAtTime(0.7, now + 2); // плавно появляемся
-      
+      masterGain.gain.linearRampToValueAtTime(0.45, now + 3);
+
       musicOn = true;
       musicBtn.textContent = '🔊';
-      
-      // Первая нота — сразу
-      scheduleNotes();
+      scheduleChord();
     }
 
     function stopMusic() {
       if (!audioCtx) return;
       musicOn = false;
       musicBtn.textContent = '🔇';
-      
-      if (noteSchedulerId) {
-        clearTimeout(noteSchedulerId);
-        noteSchedulerId = null;
+
+      if (chordSchedulerId) {
+        clearTimeout(chordSchedulerId);
+        chordSchedulerId = null;
       }
-      
+
       const now = audioCtx.currentTime;
       masterGain.gain.cancelScheduledValues(now);
       masterGain.gain.setValueAtTime(masterGain.gain.value, now);
-      masterGain.gain.linearRampToValueAtTime(0, now + 1);
+      masterGain.gain.linearRampToValueAtTime(0, now + 2);
     }
 
     function toggleMusic() {
@@ -615,7 +622,7 @@
       else startMusic();
     }
 
-    // ---------- ИГРА ----------
+    // ============= ИГРА =============
     function openRules() { document.getElementById('rules-modal').classList.add('open'); }
     function closeRules() { document.getElementById('rules-modal').classList.remove('open'); }
 
@@ -663,13 +670,11 @@
       const phase = phases[currentPhaseIndex];
       const deck = decks[phase.key];
       const usedSet = usedCards[phase.key];
-
       if (usedSet.size >= deck.questions.length) usedSet.clear();
 
       let idx;
-      do {
-        idx = Math.floor(Math.random() * deck.questions.length);
-      } while (usedSet.has(idx));
+      do { idx = Math.floor(Math.random() * deck.questions.length); }
+      while (usedSet.has(idx));
       usedSet.add(idx);
 
       const question = deck.questions[idx];
