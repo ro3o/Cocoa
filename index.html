@@ -46,10 +46,7 @@
       align-items: center;
       gap: 8px;
     }
-    .header-controls {
-      display: flex;
-      gap: 8px;
-    }
+    .header-controls { display: flex; gap: 8px; align-items: center; }
     .btn {
       background: var(--accent);
       color: #fff;
@@ -133,7 +130,6 @@
       text-align: center;
       gap: 16px;
       position: relative;
-      transition: all 0.3s ease;
     }
     .deck-label {
       font-size: 0.8rem;
@@ -149,17 +145,8 @@
       max-width: 520px;
     }
     .placeholder { color: #b09a85; font-style: italic; }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: center;
-    }
-    .phase-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .phase-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .phase-pill {
       padding: 6px 12px;
       border-radius: 999px;
@@ -168,13 +155,9 @@
       color: #8a7562;
       font-weight: 600;
     }
-    .phase-pill.active {
-      background: var(--accent);
-      color: #fff;
-    }
+    .phase-pill.active { background: var(--accent); color: #fff; }
     .phase-pill.done { background: #e8d5c4; color: #6b4f3a; }
 
-    /* Модальное окно правил */
     #rules-modal {
       position: fixed;
       inset: 0;
@@ -202,7 +185,6 @@
     .modal-content li { margin-bottom: 6px; }
     .modal-content .close { float: right; cursor: pointer; font-size: 1.4rem; color: var(--cocoa); }
 
-    /* ===== ФИНАЛЬНЫЙ ЭКРАН ===== */
     #final-screen {
       display: none;
       position: fixed;
@@ -216,7 +198,6 @@
       overflow: hidden;
     }
     #final-screen.active { display: flex; }
-
     .final-content {
       text-align: center;
       max-width: 560px;
@@ -224,12 +205,10 @@
       z-index: 2;
       animation: finalFadeIn 1.5s ease-out;
     }
-
     @keyframes finalFadeIn {
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
     }
-
     .final-cup {
       font-size: 6rem;
       margin-bottom: 24px;
@@ -237,12 +216,10 @@
       animation: cupFloat 4s ease-in-out infinite;
       filter: drop-shadow(0 0 30px rgba(255, 200, 120, 0.5));
     }
-
     @keyframes cupFloat {
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-12px) scale(1.05); }
     }
-
     .final-title {
       font-size: 2rem;
       font-weight: 700;
@@ -251,7 +228,6 @@
       text-shadow: 0 0 20px rgba(255, 200, 120, 0.6);
       line-height: 1.3;
     }
-
     .final-text {
       font-size: 1.15rem;
       line-height: 1.7;
@@ -259,7 +235,6 @@
       margin-bottom: 32px;
       opacity: 0.95;
     }
-
     .final-hearts {
       font-size: 1.5rem;
       letter-spacing: 8px;
@@ -267,12 +242,10 @@
       opacity: 0.85;
       animation: heartPulse 2.5s ease-in-out infinite;
     }
-
     @keyframes heartPulse {
       0%, 100% { opacity: 0.7; transform: scale(1); }
       50% { opacity: 1; transform: scale(1.08); }
     }
-
     .final-btn {
       background: #ffe9cc;
       color: #6b4f3a;
@@ -286,8 +259,6 @@
       transition: 0.2s;
     }
     .final-btn:hover { background: #fff; transform: translateY(-2px); }
-
-    /* Пар/огонёк вокруг финального экрана */
     .ember {
       position: absolute;
       font-size: 1.5rem;
@@ -297,7 +268,6 @@
       filter: blur(1px);
       opacity: 0;
     }
-
     @keyframes emberRise {
       0% { opacity: 0; transform: translateY(30px) scale(0.5); }
       20% { opacity: 0.9; }
@@ -326,20 +296,12 @@
       </div>
     </header>
 
-    <!-- Фоновая музыка (зацикленная) -->
-    <audio id="bg-music" loop>
-      <!-- Ссылка на спокойный эмбиент (можно заменить на свою) -->
-      <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_c8c8a73467.mp3" type="audio/mpeg">
-    </audio>
-
-    <!-- ЭКРАН СТАРТА -->
     <section id="setup" class="panel">
       <h2>Заваривайте какао — и начнём</h2>
       <p class="hint">Тёплый вечер, ревизия года и разговор по душам.<br>Устройтесь поудобнее и нажмите «Начать».</p>
       <button class="btn" onclick="startGame()" style="margin-top: 8px;">Начать игру</button>
     </section>
 
-    <!-- ИГРОВОЙ ЭКРАН -->
     <section id="game">
       <div class="status-row">
         <span class="status-item" id="current-phase">Фаза: —</span>
@@ -361,7 +323,6 @@
     </section>
   </div>
 
-  <!-- МОДАЛКА ПРАВИЛ -->
   <div id="rules-modal">
     <div class="modal-content">
       <span class="close" onclick="closeRules()">✕</span>
@@ -381,7 +342,6 @@
     </div>
   </div>
 
-  <!-- ФИНАЛЬНЫЙ ЭКРАН -->
   <div id="final-screen">
     <div class="final-content">
       <div class="final-cup">☕</div>
@@ -520,7 +480,6 @@
     // ---------- СОСТОЯНИЕ ----------
     let currentPhaseIndex = 0;
     let usedCards = {};
-    let isMusicPlaying = false;
 
     // ---------- ЭЛЕМЕНТЫ ----------
     const setupScreen = document.getElementById('setup');
@@ -532,24 +491,84 @@
     const phaseListEl = document.getElementById('phase-list');
     const finalScreen = document.getElementById('final-screen');
     const musicBtn = document.getElementById('music-btn');
-    const bgMusic = document.getElementById('bg-music');
 
-    // ---------- МУЗЫКА ----------
-    // Устанавливаем громкость чуть ниже максимальной, чтобы не перебивать разговор
-    bgMusic.volume = 0.4;
+    // ---------- МУЗЫКА (Web Audio API — генерация в браузере) ----------
+    let audioCtx = null;
+    let ambientNodes = null;
+    let musicOn = false;
 
-    function toggleMusic() {
-      if (isMusicPlaying) {
-        bgMusic.pause();
-        musicBtn.textContent = '🔇';
-      } else {
-        bgMusic.play();
-        musicBtn.textContent = '🔊';
-      }
-      isMusicPlaying = !isMusicPlaying;
+    function initAudio() {
+      if (audioCtx) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0; // стартуем с тишины, плавно нарастаем
+      masterGain.connect(audioCtx.destination);
+      
+      // Тёплый фильтр — отрезает резкие высокие частоты
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 900;
+      filter.Q.value = 0.4;
+      filter.connect(masterGain);
+      
+      // Гармония "A add9" — очень тёплая, открытая
+      const frequencies = [110, 164.81, 220, 246.94];
+      frequencies.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        osc.detune.value = (i - 1.5) * 3; // микро-расстройка для "живости"
+        
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.09 / (i * 0.4 + 1);
+        
+        osc.connect(gain);
+        gain.connect(filter);
+        osc.start();
+      });
+      
+      // Очень медленный LFO на фильтр — эффект "дыхания"
+      const lfo = audioCtx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.06;
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.value = 250;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start();
+      
+      ambientNodes = { masterGain, filter };
     }
 
-    // ---------- ФУНКЦИИ ----------
+    function startMusic() {
+      initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      ambientNodes.masterGain.gain.cancelScheduledValues(now);
+      ambientNodes.masterGain.gain.setValueAtTime(ambientNodes.masterGain.gain.value, now);
+      ambientNodes.masterGain.gain.linearRampToValueAtTime(0.18, now + 3);
+      musicOn = true;
+      musicBtn.textContent = '🔊';
+    }
+
+    function stopMusic() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      ambientNodes.masterGain.gain.cancelScheduledValues(now);
+      ambientNodes.masterGain.gain.setValueAtTime(ambientNodes.masterGain.gain.value, now);
+      ambientNodes.masterGain.gain.linearRampToValueAtTime(0, now + 1);
+      musicOn = false;
+      musicBtn.textContent = '🔇';
+    }
+
+    function toggleMusic() {
+      if (musicOn) stopMusic();
+      else startMusic();
+    }
+
+    // ---------- ФУНКЦИИ ИГРЫ ----------
     function openRules() { document.getElementById('rules-modal').classList.add('open'); }
     function closeRules() { document.getElementById('rules-modal').classList.remove('open'); }
 
@@ -558,11 +577,7 @@
       usedCards = {};
       Object.keys(decks).forEach(key => { usedCards[key] = new Set(); });
 
-      // Включаем музыку при старте (браузеры разрешают это после клика)
-      bgMusic.play().then(() => {
-        isMusicPlaying = true;
-        musicBtn.textContent = '🔊';
-      }).catch(e => console.log("Автовоспроизведение заблокировано:", e));
+      startMusic(); // включаем музыку при первом клике (разрешено браузером)
 
       setupScreen.style.display = 'none';
       gameScreen.classList.add('active');
@@ -602,9 +617,7 @@
       const deck = decks[phase.key];
       const usedSet = usedCards[phase.key];
 
-      if (usedSet.size >= deck.questions.length) {
-        usedSet.clear();
-      }
+      if (usedSet.size >= deck.questions.length) usedSet.clear();
 
       let idx;
       do {
