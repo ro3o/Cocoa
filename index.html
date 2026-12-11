@@ -46,6 +46,10 @@
       align-items: center;
       gap: 8px;
     }
+    .header-controls {
+      display: flex;
+      gap: 8px;
+    }
     .btn {
       background: var(--accent);
       color: #fff;
@@ -68,6 +72,22 @@
     }
     .btn-ghost:hover { background: var(--accent); color: #fff; }
     .btn-small { padding: 8px 14px; font-size: 0.9rem; }
+    
+    .icon-btn {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--cocoa);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+    .icon-btn:hover { background: var(--accent); color: #fff; }
 
     .panel {
       background: var(--card);
@@ -299,11 +319,18 @@
   <div id="app">
     <header>
       <h1>☕ Чашка какао</h1>
-      <div style="display:flex;gap:8px;">
+      <div class="header-controls">
+        <button class="icon-btn" id="music-btn" onclick="toggleMusic()" title="Вкл/выкл музыку">🔇</button>
         <button class="btn btn-ghost btn-small" onclick="openRules()">Правила</button>
         <button class="btn btn-ghost btn-small" onclick="location.reload()">Сброс</button>
       </div>
     </header>
+
+    <!-- Фоновая музыка (зацикленная) -->
+    <audio id="bg-music" loop>
+      <!-- Ссылка на спокойный эмбиент (можно заменить на свою) -->
+      <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_c8c8a73467.mp3" type="audio/mpeg">
+    </audio>
 
     <!-- ЭКРАН СТАРТА -->
     <section id="setup" class="panel">
@@ -348,7 +375,7 @@
         <li><strong>Правило ложки:</strong> если вопрос слишком большой, можно ответить одним словом или взять «паузу на глоток».</li>
         <li>После ответа можно задать <strong>один уточняющий вопрос</strong>.</li>
         <li>Фазы идут по порядку. Когда все высказались в фазе — нажмите «Следующая фаза».</li>
-        <li>В финале каждый говорит по кругу: <strong>«Я забираю из этой чашки…»</strong> и называет мысль, чувство или образ.</li>
+        <li>Когда карточки закончатся, вас ждёт тёплый финал.</li>
       </ul>
       <p class="hint">Игра не является терапией. Берегите себя и друг друга.</p>
     </div>
@@ -358,10 +385,9 @@
   <div id="final-screen">
     <div class="final-content">
       <div class="final-cup">☕</div>
-      <div class="final-title">«Я забираю из этой чашки…»</div>
+      <div class="final-title">Спасибо за этот вечер</div>
       <p class="final-text">
-        Скажите по кругу последнюю мысль, чувство или образ.<br>
-        Всё, что вы сегодня сказали, остаётся здесь — тёплым и важным.
+        Пусть тепло, которое вы сегодня нашли друг в друге,<br>останется с вами надолго.
       </p>
       <div class="final-hearts">🤍 ☕ 🤍</div>
       <button class="final-btn" onclick="location.reload()" style="margin-top: 32px;">Заварить ещё раз</button>
@@ -494,6 +520,7 @@
     // ---------- СОСТОЯНИЕ ----------
     let currentPhaseIndex = 0;
     let usedCards = {};
+    let isMusicPlaying = false;
 
     // ---------- ЭЛЕМЕНТЫ ----------
     const setupScreen = document.getElementById('setup');
@@ -504,6 +531,23 @@
     const cardTextEl = document.getElementById('card-text');
     const phaseListEl = document.getElementById('phase-list');
     const finalScreen = document.getElementById('final-screen');
+    const musicBtn = document.getElementById('music-btn');
+    const bgMusic = document.getElementById('bg-music');
+
+    // ---------- МУЗЫКА ----------
+    // Устанавливаем громкость чуть ниже максимальной, чтобы не перебивать разговор
+    bgMusic.volume = 0.4;
+
+    function toggleMusic() {
+      if (isMusicPlaying) {
+        bgMusic.pause();
+        musicBtn.textContent = '🔇';
+      } else {
+        bgMusic.play();
+        musicBtn.textContent = '🔊';
+      }
+      isMusicPlaying = !isMusicPlaying;
+    }
 
     // ---------- ФУНКЦИИ ----------
     function openRules() { document.getElementById('rules-modal').classList.add('open'); }
@@ -513,6 +557,12 @@
       currentPhaseIndex = 0;
       usedCards = {};
       Object.keys(decks).forEach(key => { usedCards[key] = new Set(); });
+
+      // Включаем музыку при старте (браузеры разрешают это после клика)
+      bgMusic.play().then(() => {
+        isMusicPlaying = true;
+        musicBtn.textContent = '🔊';
+      }).catch(e => console.log("Автовоспроизведение заблокировано:", e));
 
       setupScreen.style.display = 'none';
       gameScreen.classList.add('active');
@@ -588,7 +638,6 @@
         updatePhaseList();
         clearCard();
       } else {
-        // Показываем красивый финальный экран
         showFinalScreen();
       }
     }
@@ -600,7 +649,6 @@
 
     function startEmbers() {
       const emojis = ['✨', '🤍', '☕', '🌟', '💫'];
-      // Создаём поток частиц
       setInterval(() => {
         if (!finalScreen.classList.contains('active')) return;
         const ember = document.createElement('div');
